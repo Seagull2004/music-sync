@@ -64,3 +64,11 @@ class SyncTest(unittest.TestCase):
         env.write_text('# nota\nROOT="/la mia/musica"\n')
         with mock.patch.dict("os.environ", {}, clear=True):
             self.assertEqual(sync.read_root(env), "/la mia/musica")
+
+    def test_replaced_preexisting_track_stays_in_playlist(self):
+        self.music.import_file(str(self.a))
+        self.run_sync()
+        self.a.write_bytes(b"nuovo contenuto")
+        self.run_sync()
+        [(_, tracks)] = self.music.playlists.values()
+        self.assertIn(self.music.files[str(self.a)], tracks)

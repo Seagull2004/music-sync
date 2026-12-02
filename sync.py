@@ -46,6 +46,8 @@ def apply(actions, scan, state, snap, music, save):
     state.playlists = {nfc(n): p for n, p in state.playlists.items()}
     files = {p: i for tracks in scan.playlists.values() for p, i in tracks.items()}
 
+    imported_now = set()  # (playlist, id) appena aggiunti: non vanno ritolti
+
     def forget(path):
         for key in [k for k in state.tracks if nfc(k) == nfc(path)]:
             del state.tracks[key]
@@ -63,12 +65,15 @@ def apply(actions, scan, state, snap, music, save):
                     track_id, info.size, info.mtime_ns, ours or track_id not in snap.library)
                 save()  # registrato anche se l'aggiunta alla playlist fallisce
                 music.add(track_id, state.playlists[action.playlist])
+                imported_now.add((action.playlist, track_id))
             elif action.kind == "move":
                 old = next(k for k in state.tracks if nfc(k) == nfc(action.old_path))
                 state.tracks[action.path] = state.tracks.pop(old)
             elif action.kind == "add":
                 music.add(action.track_id, state.playlists[action.playlist])
             elif action.kind == "remove":
+                if (action.playlist, action.track_id) in imported_now:
+                    continue
                 music.remove(action.track_id, state.playlists[action.playlist])
             elif action.kind == "delete_track":
                 music.delete_track(action.track_id)
